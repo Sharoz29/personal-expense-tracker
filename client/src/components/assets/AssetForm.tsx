@@ -42,6 +42,10 @@ export default function AssetForm({ assetTypes, accounts, asset, onSubmit, onCan
   const [weightMasha, setWeightMasha] = useState(initialComponents.masha.toString());
   const [weightRatti, setWeightRatti] = useState(initialComponents.ratti.toString());
 
+  // Converter state
+  const [grams, setGrams] = useState("");
+  const [milligrams, setMilligrams] = useState("");
+
   const [accountId, setAccountId] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +53,22 @@ export default function AssetForm({ assetTypes, accounts, asset, onSubmit, onCan
   const isEditing = !!asset;
   const selectedAssetType = assetTypes.find((t) => t.id === assetTypeId);
   const isGoldJewelry = selectedAssetType?.name?.toLowerCase().includes("gold");
+
+  // Converter: 1 tola = 11.664 grams
+  const handleConvertToTola = () => {
+    const totalGrams = (Number(grams) || 0) + (Number(milligrams) || 0) / 1000;
+    if (totalGrams <= 0) return;
+
+    const totalTolas = totalGrams / 11.664;
+    const components = tolasToComponents(totalTolas);
+    setWeightTola(components.tola.toString());
+    setWeightMasha(components.masha.toString());
+    setWeightRatti(components.ratti.toString());
+
+    // Clear converter fields
+    setGrams("");
+    setMilligrams("");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,49 +145,89 @@ export default function AssetForm({ assetTypes, accounts, asset, onSubmit, onCan
       </div>
 
       {isGoldJewelry && (
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Weight (Optional)</label>
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">Tola</label>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={weightTola}
-                onChange={(e) => setWeightTola(e.target.value)}
-                placeholder="0"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Weight (Optional)</label>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">Tola</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={weightTola}
+                  onChange={(e) => setWeightTola(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">Masha</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="11"
+                  step="1"
+                  value={weightMasha}
+                  onChange={(e) => setWeightMasha(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">Ratti</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="7"
+                  step="1"
+                  value={weightRatti}
+                  onChange={(e) => setWeightRatti(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">Masha</label>
-              <input
-                type="number"
-                min="0"
-                max="11"
-                step="1"
-                value={weightMasha}
-                onChange={(e) => setWeightMasha(e.target.value)}
-                placeholder="0"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">Ratti</label>
-              <input
-                type="number"
-                min="0"
-                max="7"
-                step="1"
-                value={weightRatti}
-                onChange={(e) => setWeightRatti(e.target.value)}
-                placeholder="0"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
+            <p className="text-xs text-gray-500 mt-1.5">1 Tola = 12 Masha, 1 Masha = 8 Ratti</p>
           </div>
-          <p className="text-xs text-gray-500 mt-1.5">1 Tola = 12 Masha, 1 Masha = 8 Ratti</p>
+
+          <div className="border-t border-gray-200 pt-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Convert from Grams</label>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">Grams</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  value={grams}
+                  onChange={(e) => setGrams(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">Milligrams</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={milligrams}
+                  onChange={(e) => setMilligrams(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleConvertToTola}
+              className="mt-3 w-full px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+            >
+              Convert to Tola/Masha/Ratti
+            </button>
+            <p className="text-xs text-gray-500 mt-2">1 Tola = 11.664 grams</p>
+          </div>
         </div>
       )}
 
