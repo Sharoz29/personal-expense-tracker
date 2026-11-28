@@ -15,11 +15,33 @@ interface AssetFormProps {
   onCancel: () => void;
 }
 
+// Convert total tolas to tola, masha, ratti components
+function tolasToComponents(totalTolas: number): { tola: number; masha: number; ratti: number } {
+  const tola = Math.floor(totalTolas);
+  const remainingTolas = totalTolas - tola;
+  const totalMasha = remainingTolas * 12;
+  const masha = Math.floor(totalMasha);
+  const remainingMasha = totalMasha - masha;
+  const ratti = Math.round(remainingMasha * 8);
+  return { tola, masha, ratti };
+}
+
+// Convert tola, masha, ratti to total tolas
+function componentsToTolas(tola: number, masha: number, ratti: number): number {
+  return tola + (masha / 12) + (ratti / (12 * 8));
+}
+
 export default function AssetForm({ assetTypes, accounts, asset, onSubmit, onCancel }: AssetFormProps) {
   const [name, setName] = useState(asset?.name ?? "");
   const [assetTypeId, setAssetTypeId] = useState(asset?.asset_type_id ?? (assetTypes[0]?.id ?? 0));
   const [currentValue, setCurrentValue] = useState(asset?.current_value?.toString() ?? "");
-  const [weightTolas, setWeightTolas] = useState(asset?.weight_tolas?.toString() ?? "");
+
+  // Split existing weight into components
+  const initialComponents = asset?.weight_tolas ? tolasToComponents(asset.weight_tolas) : { tola: 0, masha: 0, ratti: 0 };
+  const [weightTola, setWeightTola] = useState(initialComponents.tola.toString());
+  const [weightMasha, setWeightMasha] = useState(initialComponents.masha.toString());
+  const [weightRatti, setWeightRatti] = useState(initialComponents.ratti.toString());
+
   const [accountId, setAccountId] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,11 +57,22 @@ export default function AssetForm({ assetTypes, accounts, asset, onSubmit, onCan
     setSubmitting(true);
     setError(null);
     try {
+      // Calculate total tolas from components if gold
+      let totalTolas: number | null = null;
+      if (isGoldJewelry) {
+        const tola = Number(weightTola) || 0;
+        const masha = Number(weightMasha) || 0;
+        const ratti = Number(weightRatti) || 0;
+        if (tola > 0 || masha > 0 || ratti > 0) {
+          totalTolas = componentsToTolas(tola, masha, ratti);
+        }
+      }
+
       await onSubmit({
         name: name.trim(),
         asset_type_id: assetTypeId,
         current_value: Number(currentValue),
-        weight_tolas: weightTolas ? Number(weightTolas) : null,
+        weight_tolas: totalTolas,
         ...(accountId && !isEditing ? { account_id: accountId } : {}),
       });
     } catch (err: any) {
@@ -93,16 +126,48 @@ export default function AssetForm({ assetTypes, accounts, asset, onSubmit, onCan
 
       {isGoldJewelry && (
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Weight (Tolas)</label>
-          <input
-            type="number"
-            step="0.01"
-            min="0"
-            value={weightTolas}
-            onChange={(e) => setWeightTolas(e.target.value)}
-            placeholder="Optional weight in tolas"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <label className="block text-sm font-medium text-gray-700 mb-2">Weight (Optional)</label>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs text-gray-600 mb-1">Tola</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={weightTola}
+                onChange={(e) => setWeightTola(e.target.value)}
+                placeholder="0"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-600 mb-1">Masha</label>
+              <input
+                type="number"
+                min="0"
+                max="11"
+                step="1"
+                value={weightMasha}
+                onChange={(e) => setWeightMasha(e.target.value)}
+                placeholder="0"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-600 mb-1">Ratti</label>
+              <input
+                type="number"
+                min="0"
+                max="7"
+                step="1"
+                value={weightRatti}
+                onChange={(e) => setWeightRatti(e.target.value)}
+                placeholder="0"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+          <p className="text-xs text-gray-500 mt-1.5">1 Tola = 12 Masha, 1 Masha = 8 Ratti</p>
         </div>
       )}
 
